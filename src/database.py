@@ -1,8 +1,9 @@
+from datetime import date as dt_date
 from pathlib import Path
 import sqlite3
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DB_PATH = BASE_DIR / "data" / "expense.db"
+DB_PATH = BASE_DIR / "data" / "expenses.db"
 
 
 class Database:
@@ -10,22 +11,39 @@ class Database:
         self.db_path = Path(db_path)
         self.init_db()
 
-    def init_db(self, db_path: Path):
-        db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(db_path) as conn:
+    def init_db(self) -> None:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.db_path) as conn:
             conn.execute("""
-            CREATE TABLE IF NOT EXISTS transactions (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                tx_type TEXT NOT NULL,
-                amount REAL NOT NULL,
-                category TEXT NOT NULL,
-                description TEXT,
-                date TEXT NOT NULL
-            )
-        """)
+                CREATE TABLE IF NOT EXISTS transactions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    transaction_type TEXT NOT NULL,
+                    amount REAL NOT NULL,
+                    category TEXT NOT NULL,
+                    description TEXT,
+                    date TEXT NOT NULL
+                )
+            """)
 
-    def add_transaction(self):
-        pass
+    def add_transaction(
+        self,
+        transaction_type: str,
+        amount: float,
+        category: str = "Other",
+        description: str = "",
+        date: str | None = None,
+    ) -> int:
+        if date is None:
+            date = dt_date.today().isoformat()
+        with sqlite3.connect(self.db_path) as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO transactions (transaction_type, amount, category, description, date)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (transaction_type, amount, category, description, date),
+            )
+            return cursor.lastrowid
 
     def get_transactions(self):
         pass
