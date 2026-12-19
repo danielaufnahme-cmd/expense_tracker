@@ -14,6 +14,8 @@ class Database:
     def init_db(self) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with sqlite3.connect(self.db_path) as conn:
+            # WAL lets us save while another program (DB Browser) is reading
+            conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS transactions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,8 +35,12 @@ class Database:
         description: str = "",
         date: str | None = None,
     ) -> int:
-        if date is None:
+        if not category.strip():
+            category = "Other"
+
+        if not date:
             date = dt_date.today().isoformat()
+
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.execute(
                 """
@@ -48,5 +54,9 @@ class Database:
     def get_transactions(self):
         pass
 
-    def delete_transaction(self):
-        pass
+    def delete_transaction(self, tx_id: int):
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "DELETE FROM transactions WHERE id = ?",
+                (tx_id,),
+            )
